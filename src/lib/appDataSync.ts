@@ -1,3 +1,4 @@
+import { getAdventureJourneyDogId } from './adventureJourneyOwner'
 import type { AppState } from '../data/demo'
 import { defaultAppState } from '../data/demo'
 import type { OnboardingResult } from './onboardingProfile'
@@ -228,7 +229,7 @@ export async function finishAdventureOnServer(input: {
   const custom = isCustomAdventure(input.activeAdventure)
   const memory = await createMemory({
     userId: input.userId,
-    dogId: input.dogId,
+    dogId: getAdventureJourneyDogId(input.activeAdventure, input.dogId),
     adventureId: input.activeAdventure.serverId ?? null,
     place,
     dogs: input.dogs,

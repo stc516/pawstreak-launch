@@ -41,3 +41,45 @@ test('ignores stale requests after signout', () => {
   const current = state(null, [])
   assert.equal(reconcileSelectedDogMemories(current, 'b', [{ placeKey: 'park' }], key), current)
 })
+
+import { getAdventureJourneyDogId } from '../src/lib/adventureJourneyOwner.ts'
+
+test('saving keeps the outing owner after the active profile changes', () => {
+  assert.equal(getAdventureJourneyDogId({ dogId: 'bailey', selectedDogIds: ['bailey', 'meiomi'] }, 'meiomi'), 'bailey')
+})
+
+test('older sessions use their first participant before the selected profile', () => {
+  assert.equal(getAdventureJourneyDogId({ selectedDogIds: ['bailey'] }, 'meiomi'), 'bailey')
+  assert.equal(getAdventureJourneyDogId({}, 'meiomi'), 'meiomi')
+})
+
+// Exercise the real persistence bridge while replacing only network adapters.
+import fs from 'node:fs'
+import vm from 'node:vm'
+import ts from 'typescript'
+
+test('real finish persistence sends the session owner even when the caller selected another dog', async () => {
+  let captured
+  const exports = {}
+  const adapters = {
+    './adventureJourneyOwner': { getAdventureJourneyDogId },
+    '../data/places': { getPlaceById: () => ({ id: 'neighborhood-walk' }) },
+    './customAdventure': { isCustomAdventure: () => false },
+    './db/memories': { createMemory: async input => { captured = input; return { id: 'saved-memory' } } },
+    './db/adventures': { completeAdventure: async () => {} },
+    './db/userEvents': { trackUserEvent: async () => {} },
+  }
+  const source = fs.readFileSync(new URL('../src/lib/appDataSync.ts', import.meta.url), 'utf8')
+  const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
+  vm.runInNewContext(code, { exports, require: path => adapters[path] ?? {} })
+  const memory = await exports.finishAdventureOnServer({
+    userId: 'owner', dogId: 'meiomi',
+    activeAdventure: { dogId: 'bailey', selectedDogIds: ['bailey', 'meiomi'], placeId: 'neighborhood-walk', serverId: 'outing', durationLabel: '12 min' },
+    dogs: [{ id: 'bailey' }, { id: 'meiomi' }], photoDataUrls: [], payload: { recapLabels: [] },
+  })
+  assert.equal(memory.id, 'saved-memory')
+  assert.equal(captured.dogId, 'bailey')
+  assert.equal(captured.adventureId, 'outing')
+  assert.equal(captured.durationLabel, '12 min')
+  assert.equal(captured.dogs.length, 2, 'preserve both participants')
+})

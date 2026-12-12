@@ -25,8 +25,6 @@ import { BrandLogoCircle } from '../../components/BrandLogoCircle'
 interface HomeScreenProps {
   state: AppState
   isDemoMode?: boolean
-  onSelectActivity: (activityId: string) => void
-  onStartAdventure: (placeId: string, durationLabel: string) => void
   onResumeAdventure: () => void
   onStartNeighborhoodWalk: () => void
   onOpenProfile: () => void
@@ -93,8 +91,6 @@ function getAdventureLaunchBadges(state: AppState, progress: ReturnType<typeof g
 export function HomeScreen({
   state,
   isDemoMode = false,
-  onSelectActivity,
-  onStartAdventure,
   onResumeAdventure,
   onStartNeighborhoodWalk,
   onOpenProfile,
@@ -128,9 +124,7 @@ export function HomeScreen({
   const launchBadges = useMemo(() => getAdventureLaunchBadges(state, progress), [state, progress])
   const handleQuickAdventure = () => {
     if (state.activeAdventure) return onResumeAdventure()
-    if (!heroPlace) return onStartNeighborhoodWalk()
-    onSelectActivity(heroActivityId)
-    onStartAdventure(heroPlace.id, 'Open end')
+    onStartNeighborhoodWalk()
   }
 
   return (
