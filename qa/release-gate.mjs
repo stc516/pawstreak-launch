@@ -32,6 +32,7 @@ async function main() {
   await run(['run', 'lint'])
   await run(['run', 'qa:push'])
   await run(['run', 'qa:native'])
+  await run(['run', 'qa:dog-memory-switch'])
   const deterministicEnv = { ...process.env, VITE_MAPBOX_TOKEN: '' }
   await run(['run', 'build'], { env: deterministicEnv })
 
