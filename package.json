@@ -38,7 +38,8 @@
     "native:ios": "npm run native:sync && npx cap open ios",
     "native:android": "npm run native:sync && npx cap open android",
     "qa:native": "node qa/native-readiness.mjs",
-    "qa:kinetic": "node qa/kinetic-design.mjs"
+    "qa:kinetic": "node qa/kinetic-design.mjs",
+    "qa:push": "node qa/push-enrollment.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^8.1.1",
