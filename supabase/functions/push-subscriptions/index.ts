@@ -2,6 +2,9 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts'
 
+// Best-effort burst guard per warm instance; not a distributed delivery quota.
+const recentTests = new Map<string, number>()
+
 interface SubscriptionRequest {
   action?: 'upsert' | 'disable' | 'test'
   subscription?: {
@@ -85,13 +88,14 @@ Deno.serve(async (req) => {
       if (!publicKey || !privateKey) {
         return jsonResponse({ error: 'Push delivery is not configured. Please contact support.' }, { status: 503 })
       }
-      const { error: rateError } = await userClient.rpc('assert_rate_limit', {
-        action_name: 'push_test', max_per_day: 10, amount_to_add: 1,
-      })
-      if (rateError) {
-        const limited = rateError.message?.includes('Rate limit exceeded')
-        return jsonResponse({ error: limited ? 'You have reached today’s test limit. Try again tomorrow.' : 'Could not prepare the test notification. Please try again.' }, { status: limited ? 429 : 503 })
+      const now = Date.now()
+      for (const [userId, sentAt] of recentTests) {
+        if (now - sentAt >= 30000) recentTests.delete(userId)
       }
+      if (recentTests.has(userData.user.id)) {
+        return jsonResponse({ error: 'Please wait 30 seconds before sending another test.' }, { status: 429 })
+      }
+      recentTests.set(userData.user.id, now)
       try {
         await webpush.sendNotification({
           endpoint: device.endpoint,

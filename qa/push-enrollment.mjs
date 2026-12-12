@@ -55,7 +55,7 @@ let handler
 let device = null
 let authUser = { id: 'signed-in-user' }
 let pushFailure = null
-let rateError = null
+let testClock = Date.now()
 const filters = []
 const sends = []
 const deletions = []
@@ -63,9 +63,9 @@ const admin = { from() {
   return { select() { return this }, eq(key, value) { filters.push([key, value]); return this }, async maybeSingle() { return { data: device, error: null } }, delete() { deletions.push(true); return this }, then(resolve) { resolve({ error: null }) } }
 } }
 const serverContext = {
-  exports: {}, URL, Response, Request, Date, Intl, Error,
+  exports: {}, URL, Response, Request, Date: class extends Date { static now() { return testClock } }, Intl, Error,
   Deno: { env: { get: () => 'test-config' }, serve: (fn) => { handler = fn } },
-  createClient: (_, key, options) => options ? { async rpc() { return { error: rateError } }, auth: { async getUser() { return { data: { user: authUser }, error: null } } } } : admin,
+  createClient: (_, key, options) => options ? { auth: { async getUser() { return { data: { user: authUser }, error: null } } } } : admin,
   webpush: { async sendNotification(...args) { sends.push(args); if (pushFailure) throw pushFailure } },
   corsHeaders: {}, jsonResponse: (body, init) => Response.json(body, init),
 }
@@ -90,13 +90,15 @@ assert.equal(deletions.length, 0, 'test must not change reminder preferences')
 device.endpoint = 'https://127.0.0.1/private'
 assert.equal((await handler(request())).status, 400)
 device.endpoint = 'https://web.push.apple.com/device-test'
+testClock += 31000
 pushFailure = { statusCode: 410 }
 assert.equal((await handler(request())).status, 410)
 assert.equal(deletions.length, 1)
+testClock += 31000
 pushFailure = { statusCode: 503 }
 assert.equal((await handler(request())).status, 502)
 console.log('PASS: authenticated owner-only test, provider allowlist, stored credentials, fixed copy, no preference mutation, expiry cleanup, failure reporting')
 
-rateError = { message: 'Rate limit exceeded for push_test' }
+
 assert.equal((await handler(request())).status, 429)
-console.log('PASS: test sends honor the existing per-account daily limiter')
+console.log('PASS: repeated test sends are throttled within a warm function instance')
