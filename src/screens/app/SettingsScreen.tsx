@@ -8,6 +8,7 @@ import {
   enablePushNotifications,
   getPushNotificationState,
   updatePushPreferences,
+  sendTestPushNotification,
   type PushNotificationState,
   type PushPreferences,
 } from '../../lib/pushNotifications'
@@ -91,6 +92,7 @@ export function SettingsScreen({
   const [pushState, setPushState] = useState<PushNotificationState | null>(null)
   const [pushPreferences, setPushPreferences] = useState<PushPreferences>(DEFAULT_PUSH_PREFERENCES)
   const [pushBusy, setPushBusy] = useState(false)
+  const [pushRetry, setPushRetry] = useState(0)
   const [pushMessage, setPushMessage] = useState<string | null>(null)
   const profileDogs = getProfileDogs(state)
   const packLabel = getDisplayDogLabel(state)
@@ -112,7 +114,7 @@ export function SettingsScreen({
       if (!cancelled) setPushMessage(error instanceof Error ? error.message : 'Could not load notification settings.')
     })
     return () => { cancelled = true }
-  }, [isDemoMode])
+  }, [isDemoMode, pushRetry])
 
   const enableReminders = async () => {
     setPushBusy(true)
@@ -122,7 +124,7 @@ export function SettingsScreen({
       const next = await getPushNotificationState()
       setPushState(next)
       setPushPreferences(next.preferences)
-      setPushMessage('Morning and evening reminders are on.')
+      setPushMessage('This device is registered. Send a test notification below to check delivery.')
     } catch (error) {
       setPushMessage(error instanceof Error ? error.message : 'Could not enable notifications.')
     } finally {
@@ -131,6 +133,7 @@ export function SettingsScreen({
   }
 
   const saveReminderPreferences = async (next: PushPreferences) => {
+    const previous = pushPreferences
     setPushPreferences(next)
     setPushBusy(true)
     setPushMessage(null)
@@ -143,7 +146,22 @@ export function SettingsScreen({
         setPushMessage('Reminder schedule saved.')
       }
     } catch (error) {
+      setPushPreferences(previous)
       setPushMessage(error instanceof Error ? error.message : 'Could not save reminder settings.')
+    } finally {
+      setPushBusy(false)
+    }
+  }
+
+  const testReminder = async () => {
+    setPushBusy(true)
+    setPushMessage(null)
+    try {
+      await sendTestPushNotification()
+      setPushMessage('Test accepted by the push service. Check Notification Center. If it is missing, check PawStreak notification settings and Focus on your iPhone.')
+    } catch (error) {
+      setPushMessage(error instanceof Error ? error.message : 'Could not send the test notification.')
+      setPushRetry((value) => value + 1)
     } finally {
       setPushBusy(false)
     }
@@ -249,7 +267,7 @@ export function SettingsScreen({
             />
           ) : pushState?.subscribed ? (
             <div className="settings-reminder-editor">
-              <p className="settings-reminder-intro">Keep the day moving with two useful nudges. Times use your current timezone.</p>
+              <p className="settings-reminder-intro">Keep the day moving with two useful nudges. Reminders can arrive while PawStreak is closed. Times use the timezone saved on this device; save a time again after traveling.</p>
               <label className="settings-reminder-row">
                 <span>
                   <strong>Morning momentum</strong>
@@ -290,6 +308,9 @@ export function SettingsScreen({
                   onChange={(event) => void saveReminderPreferences({ ...pushPreferences, eveningEnabled: event.target.checked })}
                 />
               </label>
+              <button type="button" className="settings-enable-notifications tap-target" disabled={pushBusy} onClick={() => void testReminder()}>
+                {pushBusy ? 'Working…' : 'Send test notification'}
+              </button>
             </div>
           ) : (
             <div className="settings-notification-setup settings-notification-setup--enable">
@@ -304,6 +325,7 @@ export function SettingsScreen({
             </div>
           )}
           {pushMessage ? <p className="settings-notification-status" role="status">{pushMessage}</p> : null}
+          {!isDemoMode ? <button type="button" className="settings-enable-notifications tap-target" disabled={pushBusy} onClick={() => { setPushMessage(null); setPushRetry((value) => value + 1) }}>Check notification status</button> : null}
         </div>
       </section>
 
