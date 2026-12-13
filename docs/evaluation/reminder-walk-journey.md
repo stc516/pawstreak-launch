@@ -6,6 +6,7 @@ Use the preview's `/app` route. `/demo/app` is a separate seeded QA/demo route a
 
 ## Improvements
 
+- Stephen's “electricity” direction: charcoal/citron Home headline, tactile coral actions, punchier walk copy and a one-shot saved-walk celebration. Real avatars and the existing layout/flows remain; reduced-motion preferences disable animation and transitions. No guilt-based inactivity claims or fictional progress are introduced.
 - Includes the baseline's server-confirmed notification enrollment, explicit device-only test send, error/retry handling and expired-device recovery. The existing opt-in sender was restored before this candidate began; candidate work does not change any scheduler.
 - Home's Start a walk immediately starts a Neighborhood Walk, including in supported areas. The nearby pick and Explore remain available for deliberate destination discovery. Resume keeps the existing outing.
 - A late memory response cannot replace another dog's Journey. Each successful response recalculates both adventure and distinct-place counts. Switching clears the previous dog's visible entries while the new request loads; request versions also reject older A→B→A responses.

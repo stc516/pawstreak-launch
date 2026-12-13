@@ -201,3 +201,41 @@ html.app-route .active-adventure-banner::after { display: none; }
 html.app-route .active-adventure-banner-kicker, html.app-route .active-adventure-banner-timer { color: #ffce6b; }
 html.app-route .active-adventure-banner-meta { color: #ded5cf; }
 html.app-route .active-adventure-banner-btn--primary { background: #dc3522; border-color: #dc3522; color: white; box-shadow: none; }
+
+/* Electric PawStreak: punchy editorial type, tactile actions, one-shot payoff.
+   Keep coral as the action color; citron is an accent, never fabricated progress. */
+html.app-route .home-walk-intro--charged {
+  position: relative; isolation: isolate; overflow: hidden;
+  background: #191917; border: 0; border-radius: 22px 22px 22px 6px;
+  padding: 16px 18px; box-shadow: 4px 4px 0 #dbff68;
+}
+html.app-route .home-walk-intro--charged::after {
+  content: '✦'; position: absolute; z-index: -1; right: -8px; top: 28px;
+  color: #dbff681a; font-size: 148px; line-height: 1; transform: rotate(-14deg);
+  pointer-events: none;
+}
+html.app-route .home-walk-intro--charged .field-kicker { color: #dbff68; font-size: 10px; letter-spacing: .09em; margin: 0; }
+html.app-route .home-walk-intro--charged h1 { color: #fff; font-size: clamp(32px,9vw,38px); font-weight: 900; line-height: .96; letter-spacing: -.045em; margin: 9px 0; }
+html.app-route .home-walk-intro--charged h1 span { color: #dbff68; }
+html.app-route .home-walk-intro--charged > p:not(.field-kicker) { color: #e4e4dc; font-size: 12px; line-height: 1.4; max-width: 290px; }
+html.app-route .home-pack > span { border: 1.5px solid #25251f; box-shadow: 0 3px 0 #25251f; }
+html.app-route .home-pack img, html.app-route .home-pack .pack-initial { outline: 2px solid #dbff68; outline-offset: 2px; }
+html.app-route :is(.kinetic-home-actions,.trail-actions,.field-notes-scroll) > .field-primary {
+  box-shadow: 0 4px 0 #8c1d10 !important; transition: transform 140ms ease, box-shadow 140ms ease;
+  font-weight: 850; letter-spacing: -.015em;
+}
+html.app-route :is(.kinetic-home-actions,.trail-actions,.field-notes-scroll) > .field-primary:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #8c1d10 !important; }
+html.app-route .kinetic-timer-panel { border-top: 4px solid #dbff68; box-shadow: 0 5px 0 #161614; }
+html.app-route .kinetic-live-state { color: #dbff68; font-weight: 750; }
+html.app-route .trail-dogs > span { border-color: #5b5b4d; }
+html.app-route .kinetic-recap-hero:not(.kinetic-recap-hero--photo) { background: #dbff68; border: 2px solid #191917; box-shadow: 4px 4px 0 #191917; min-height: 124px; }
+html.app-route .kinetic-recap-hero > .ti { color: #191917; font-size: 44px; flex-shrink: 0; animation: pawstreak-pop 500ms ease-out both; }
+html.app-route .kinetic-recap-hero:not(.kinetic-recap-hero--photo) .field-kicker { color: #373f1c; }
+html.app-route .field-recap-line { font-size: 28px; font-weight: 850; letter-spacing: -.035em; }
+html.app-route .field-recap-cheer { font-size: 12px; line-height: 1.4; margin: 6px 0 0; }
+html.app-route .field-saved-mark { display: inline-block; background: #dbff68; color: #191917; border-radius: 50%; width: 22px; height: 22px; text-align: center; line-height: 22px; animation: pawstreak-pop 500ms ease-out both; }
+html.app-route .bnav .ni.on { background: #dbff68; color: #191917 !important; }
+@keyframes pawstreak-pop { from { transform: scale(.75) rotate(-12deg); opacity: .2; } to { transform: scale(1) rotate(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  html.app-route *, html.app-route *::before, html.app-route *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

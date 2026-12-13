@@ -101,8 +101,8 @@ export function JourneyMemoryView({
           <p className="field-date">{entry.date}</p>
           <div className="field-pack">{contentDogs.map(dog => <span key={dog.id}>{dog.photoUrl ? <img src={dog.photoUrl} alt="" /> : <span aria-hidden="true">{dog.profileEmoji}</span>}{dog.name}</span>)}</div>
           <div className={`kinetic-recap-hero${savedPhotos.length ? ' kinetic-recap-hero--photo' : ''}`}>
-            {savedPhotos[0] ? <img src={savedPhotos[0]} alt={`A moment from ${entry.place}`} /> : <i className="ti ti-route" aria-hidden="true" />}
-            <div><span className="field-kicker">A day worth keeping</span><p className="field-recap-line">A little time outside, together.</p></div>
+            {savedPhotos[0] ? <img src={savedPhotos[0]} alt={`A moment from ${entry.place}`} /> : <i className="ti ti-bolt-filled" aria-hidden="true" />}
+            <div><span className="field-kicker">Real life. Good company.</span><p className="field-recap-line">You did the thing.</p><p className="field-recap-cheer">Less scrolling. More stories like this.</p></div>
           </div>
           <div className="field-stats" aria-label="Walk summary">
             {entry.durationLabel && entry.durationLabel !== 'Open end' ? <div><span>Time out</span><strong>{entry.durationLabel}</strong></div> : null}
