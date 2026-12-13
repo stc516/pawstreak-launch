@@ -1,3 +1,4 @@
+import { getAdventureJourneyDogId } from './lib/adventureJourneyOwner'
 import { saveMemoryDetails, type MemoryDetailInput } from './lib/memoryDetails'
 import { useEffect, useRef, useState } from 'react'
 import type { AppState, CommunityPost, TabId } from './data/demo'
@@ -58,6 +59,7 @@ import { DemoLauncher } from './screens/demo/DemoLauncher'
 import type { DemoRoute } from './lib/demoRoute'
 import { shouldPersonalizeContent } from './lib/profileDisplay'
 import { fillPhotoSlots } from './lib/imageUtils'
+import { reconcileSelectedDogMemories } from './lib/selectedDogMemoryState'
 import { AppShell } from './components/AppShell'
 import { ActiveAdventureBanner } from './components/ActiveAdventureBanner'
 import { ActiveAdventureScreen } from './screens/app/ActiveAdventureScreen'
@@ -231,6 +233,8 @@ function AppExperience({ demoRoute }: { demoRoute: DemoRoute | null }) {
   const acceptedInviteTokenRef = useRef<string | null>(null)
   const latestStateRef = useRef(state)
   const finishingAdventureRef = useRef(false)
+  const dogMemoryRequestRef = useRef(0)
+  const dogSelectionSaveRef = useRef<Promise<void>>(Promise.resolve())
 
   useEffect(() => {
     latestStateRef.current = state
@@ -259,6 +263,7 @@ function AppExperience({ demoRoute }: { demoRoute: DemoRoute | null }) {
 
   useEffect(() => {
     if (!useProductionBackend || auth.loading) return
+    dogMemoryRequestRef.current += 1
     if (!auth.user) {
       queueMicrotask(() => setDataHydrated(true))
       return
@@ -407,10 +412,6 @@ function AppExperience({ demoRoute }: { demoRoute: DemoRoute | null }) {
     }
     setProductTourStep(nextStep)
     setActiveTab(PRODUCT_TOUR_STEPS[nextStep].tab)
-  }
-
-  const setSelectedActivity = (selectedActivityId: string) => {
-    setState((current) => ({ ...current, selectedActivityId }))
   }
 
   const setSelectedPlanCategory = (selectedPlanCategoryId: string) => {
@@ -1356,6 +1357,15 @@ function AppExperience({ demoRoute }: { demoRoute: DemoRoute | null }) {
     setState(current => ({ ...current, journeyEntries: current.journeyEntries.map(item => item.id === entryId ? updated : item) }))
   }
 
+  const persistActiveDogSelection = (dogId: string) => {
+    if (!useProductionBackend || !auth.user) return
+    const userId = auth.user.id
+    // Preserve selection order even if consecutive profile writes are slow.
+    dogSelectionSaveRef.current = dogSelectionSaveRef.current
+      .then(() => setActiveDog(userId, dogId))
+      .catch(() => undefined)
+  }
+
   const finishAdventure = async (payload: AdventureFinishPayload) => {
     if (finishingAdventureRef.current) return
     finishingAdventureRef.current = true
@@ -1377,7 +1387,7 @@ function AppExperience({ demoRoute }: { demoRoute: DemoRoute | null }) {
       : activeAdventureAtFinish
     const place = getPlaceById(activeAdventureForFinish.placeId)
     const capturedPhotos = liveState.adventurePhotos.filter(Boolean)
-    const activeDogId = liveState.activeDogId ?? liveState.dogs[0]?.id
+    const activeDogId = getAdventureJourneyDogId(activeAdventureForFinish, liveState.activeDogId ?? liveState.dogs[0]?.id ?? '')
     const isNeighborhoodWalk = isNeighborhoodWalkPlace(activeAdventureForFinish.placeId)
     const isCustom = isCustomAdventure(activeAdventureForFinish)
     const durationLabel = getFinishedDurationLabel(activeAdventureForFinish)
@@ -1391,7 +1401,7 @@ function AppExperience({ demoRoute }: { demoRoute: DemoRoute | null }) {
         const memory = await finishAdventureOnServer({
           userId: auth.user.id,
           dogId: activeDogId,
-          activeAdventure: activeAdventureForFinish,
+          activeAdventure: { ...activeAdventureForFinish, durationLabel },
           dogs: adventureDogs,
           photoDataUrls: capturedPhotos,
           payload,
@@ -1411,11 +1421,14 @@ function AppExperience({ demoRoute }: { demoRoute: DemoRoute | null }) {
         const journeyEntries = await fetchMemoriesForUser(auth.user.id, activeDogId)
         const placeCount = await countDistinctPlaces(auth.user.id, activeDogId)
 
+        persistActiveDogSelection(activeDogId)
+        dogMemoryRequestRef.current += 1
         setState((current) =>
           applyRealUserContent({
             ...current,
             ...clearActiveAdventureFields(),
             activeTab: 'journey',
+            activeDogId,
             selectedJourneyEntryId: memory.id,
             selectedChallengeId: null,
             adventureCount: journeyEntries.length,
@@ -1705,15 +1718,22 @@ function AppExperience({ demoRoute }: { demoRoute: DemoRoute | null }) {
   }
 
   const handleSetActiveDog = (dogId: string) => {
-    setState((current) => ({ ...current, activeDogId: dogId }))
+    const requestId = ++dogMemoryRequestRef.current
+    setState((current) => ({
+      ...current,
+      activeDogId: dogId,
+      ...(useProductionBackend && current.activeDogId !== dogId ? {
+        journeyEntries: [], adventureCount: 0, placeCount: 0, selectedJourneyEntryId: null,
+      } : {}),
+    }))
     if (useProductionBackend && auth.user) {
-      void setActiveDog(auth.user.id, dogId)
+      persistActiveDogSelection(dogId)
       void fetchMemoriesForUser(auth.user.id, dogId).then((journeyEntries) => {
-        setState((current) => ({
-          ...current,
-          journeyEntries,
-          adventureCount: journeyEntries.length,
-        }))
+        setState((current) =>
+          requestId === dogMemoryRequestRef.current
+            ? reconcileSelectedDogMemories(current, dogId, journeyEntries, getDistinctPlaceKey)
+            : current,
+        )
       })
     }
   }
@@ -2182,8 +2202,6 @@ function AppExperience({ demoRoute }: { demoRoute: DemoRoute | null }) {
             state={state}
             isDemoMode={isDemoMode}
             onResumeAdventure={focusActiveAdventure}
-            onSelectActivity={setSelectedActivity}
-            onStartAdventure={startAdventure}
             onStartNeighborhoodWalk={() => startNeighborhoodWalk()}
             onOpenProfile={() => setActiveTab('profile')}
             onOpenChallenge={openChallengeDetail}

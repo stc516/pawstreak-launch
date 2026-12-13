@@ -25,8 +25,6 @@ import { BrandLogoCircle } from '../../components/BrandLogoCircle'
 interface HomeScreenProps {
   state: AppState
   isDemoMode?: boolean
-  onSelectActivity: (activityId: string) => void
-  onStartAdventure: (placeId: string, durationLabel: string) => void
   onResumeAdventure: () => void
   onStartNeighborhoodWalk: () => void
   onOpenProfile: () => void
@@ -93,8 +91,6 @@ function getAdventureLaunchBadges(state: AppState, progress: ReturnType<typeof g
 export function HomeScreen({
   state,
   isDemoMode = false,
-  onSelectActivity,
-  onStartAdventure,
   onResumeAdventure,
   onStartNeighborhoodWalk,
   onOpenProfile,
@@ -128,9 +124,7 @@ export function HomeScreen({
   const launchBadges = useMemo(() => getAdventureLaunchBadges(state, progress), [state, progress])
   const handleQuickAdventure = () => {
     if (state.activeAdventure) return onResumeAdventure()
-    if (!heroPlace) return onStartNeighborhoodWalk()
-    onSelectActivity(heroActivityId)
-    onStartAdventure(heroPlace.id, 'Open end')
+    onStartNeighborhoodWalk()
   }
 
   return (
@@ -158,15 +152,15 @@ export function HomeScreen({
         <i className="ti ti-map-pin" aria-hidden="true" /> {state.locationLabel}{state.zipCode ? ` · ${state.zipCode}` : ''}
         <i className="ti ti-chevron-down" aria-hidden="true" />
       </button>
-      <section className="home-walk-intro" aria-label="Today's adventure">
-        <p className="field-kicker">{welcomeGreeting}</p>
-        <h1>Chase a better day.</h1>
-        <p>{state.activeAdventure ? `Your walk at ${state.activeAdventure.location} is waiting.` : `Fresh air, new sniffs. A little time outside with ${dogLabel}.`}</p>
+      <section className="home-walk-intro home-walk-intro--charged" aria-label="Today's adventure">
+        <p className="field-kicker"><i className="ti ti-bolt-filled" aria-hidden="true" /> {welcomeGreeting} · Outside time</p>
+        <h1>{state.activeAdventure ? <>Still out.<br /><span>Still a story.</span></> : <>The couch<br /><span>can wait.</span></>}</h1>
+        <p>{state.activeAdventure ? `Pick up your walk at ${state.activeAdventure.location}.` : `Grab the leash. Make a little history with ${dogLabel}.`}</p>
       </section>
       <section className="kinetic-pack" aria-label="Your trail pack">
         <div className="kinetic-section-heading"><h2>Your Trail Pack</h2><span>{profileDogs.length} {profileDogs.length === 1 ? 'dog' : 'dogs'}</span></div>
         <button type="button" className="home-pack home-dog-pill tap-target" onClick={onOpenProfile} aria-label={`Your pack: ${dogLabel}`}>
-          {profileDogs.map(dog => <span key={dog.id}>{dog.photoUrl ? <img src={dog.photoUrl} alt="" /> : <span className="pack-initial" aria-hidden="true">{dog.profileEmoji}</span>}<span className="kinetic-dog-name"><strong>{dog.name}</strong><small>Adventure companion</small></span></span>)}
+          {profileDogs.map(dog => <span key={dog.id}>{dog.photoUrl ? <img src={dog.photoUrl} alt="" /> : <span className="pack-initial" aria-hidden="true">{dog.profileEmoji}</span>}<span className="kinetic-dog-name"><strong>{dog.name}</strong><small>Your partner in outside</small></span></span>)}
         </button>
       </section>
       <div className="kinetic-home-actions">

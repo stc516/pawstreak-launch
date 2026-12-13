@@ -15,7 +15,7 @@ const check=(name,condition)=>{assert.ok(condition,name);checks.push(name);conso
 const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('pawstreak:demo')))
 const capture=name=>page.screenshot({path:path.join(out,`${name}.png`)})
 async function ready(){await page.goto(`${base}/demo/app`);await page.locator('.home-pack').waitFor();}
-async function start(){await page.getByRole('button',{name:'Start a walk',exact:true}).click();const button=page.getByRole('button',{name:'Start adventure',exact:true});if(await button.isVisible())await button.click();await page.locator('.trail-console').waitFor();}
+async function start(){await page.getByRole('button',{name:'Start a walk',exact:true}).click();await page.locator('.trail-console').waitFor();check('One tap starts Neighborhood Walk immediately',(await state()).activeAdventure.started && (await state()).activeAdventure.placeId==='neighborhood-walk');}
 async function home(){await page.locator('.bnav').getByRole('button',{name:'Today',exact:true}).click();}
 try {
  await ready();await page.waitForTimeout(400);await capture('after-home');

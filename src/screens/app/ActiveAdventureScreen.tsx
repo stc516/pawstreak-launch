@@ -310,12 +310,12 @@ export function ActiveAdventureScreen({
         <main className="trail-scroll">
           <header className="trail-header">
             {onMinimize ? <button type="button" className="trail-browse tap-target" onClick={onMinimize} aria-label="Minimize active adventure">← Browse app</button> : null}
-            <p className="field-kicker">Active adventure</p>
+            <p className="field-kicker"><i className="ti ti-bolt-filled" aria-hidden="true" /> Active adventure</p>
             <h1>{adventure.location}</h1>
             <div className="kinetic-timer-panel">
               <div className="trail-timer-label">{isPaused ? 'Elapsed · Paused' : 'Elapsed'}</div>
               <div className="trail-timer clk-time">{formatTimer(elapsedSeconds)}</div>
-              <span className="kinetic-live-state">{isPaused ? 'Paused · take your time' : 'Out together'}</span>
+              <span className="kinetic-live-state">{isPaused ? 'Paused. No rush.' : 'Leash on. World off.'}</span>
             </div>
             <div className="kinetic-section-heading"><h2>Your Trail Pack</h2></div>
             <div className="trail-dogs">
